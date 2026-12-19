@@ -12,7 +12,7 @@ exports.addStudentController=async(req,res)=>{
         })
     }
     else{
-        const newStd=await students.create({username,email,cgpa,dept,image})
+        const newStd=await students.create({username,email,cgpa,dept,image,ownerId:req.userId})
         res.status(201).json({
             success:true,
             message:"student added",
@@ -36,7 +36,7 @@ exports.getSingleStudentController=async(req,res)=>{
 
     const {id}=req.params
 
-   const std=await students.findById({_id:id})
+   const std=await students.findOne({_id:id,ownerId:req.userId})
    if(std){
     res.status(201).json({
             success:true,
@@ -58,7 +58,14 @@ exports.dltStudentController=async(req,res)=>{
 
     const {id}=req.params
 
-   const dltedStudentDetails=await students.findByIdAndDelete({_id:id})
+   const dltedStudentDetails=await students.findOneAndDelete({_id:id,ownerId:req.userId})
+   if(!dltedStudentDetails){
+    return res.status(404).json({
+        success:false,
+        message:"student not found or you do not own this record",
+        data:{}
+    })
+   }
      res.status(201).json({
             success:true,
             message:"student deleted",
@@ -73,7 +80,14 @@ exports.updateStudentController=async(req,res)=>{
     const {id}=req.params
     const {username,email,dept,cgpa,image}=req.body
 
-   const updateStudentDetails=await students.findByIdAndUpdate({_id:id},{username,email,dept,cgpa,image},{new:true})
+   const updateStudentDetails=await students.findOneAndUpdate({_id:id,ownerId:req.userId},{username,email,dept,cgpa,image},{new:true})
+   if(!updateStudentDetails){
+    return res.status(404).json({
+        success:false,
+        message:"student not found or you do not own this record",
+        data:{}
+    })
+   }
      res.status(201).json({
             success:true,
             message:"student updated",

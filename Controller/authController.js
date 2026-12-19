@@ -1,6 +1,7 @@
 const crypto = require('crypto')
 const { promisify } = require('util')
 const users = require('../Model/userModel')
+const students = require('../Model/studentModel')
 
 const scrypt = promisify(crypto.scrypt)
 const tokenSecret = process.env.JWT_SECRET || crypto.randomBytes(32)
@@ -29,6 +30,13 @@ function createToken(user) {
     return `${payload}.${signature}`
 }
 
+async function connectExistingStudents(user) {
+    await students.updateMany(
+        { email: user.email, ownerId: { $exists: false } },
+        { ownerId: user._id }
+    )
+}
+
 exports.registerController = async (req, res) => {
     try {
         const { username, email, password } = req.body
@@ -50,6 +58,7 @@ exports.registerController = async (req, res) => {
             email: cleanEmail,
             passwordHash: await hashPassword(password)
         })
+        await connectExistingStudents(user)
         const data = {
             token: createToken(user),
             user: { id: user._id, username: user.username, email: user.email }
@@ -75,6 +84,7 @@ exports.loginController = async (req, res) => {
             return res.status(401).json({ success: false, message: 'Invalid email or password' })
         }
 
+        await connectExistingStudents(user)
         const data = {
             token: createToken(user),
             user: { id: user._id, username: user.username, email: user.email }

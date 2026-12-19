@@ -21,6 +21,10 @@ const studentSchema = new mongoose.Schema({
     image:{
         type:String,
         default:''
+    },
+    ownerId:{
+        type:mongoose.Schema.Types.ObjectId,
+        ref:'users'
     }
 })
 
